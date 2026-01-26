@@ -2,6 +2,7 @@
 
 from typing import Tuple
 import numpy as np
+import math
 
 class PIDController():
     def __init__(self):
@@ -35,16 +36,35 @@ class PIDController():
             omega:      angular velocity of the Duckiebot
         """
 
-        # TODO: implement a PID controller to track the reference heading
-        # feel free to make use of the global variables:
-        # self.kp, self.ki, and self. kd, which are
-        # set either by the notebook or from noVNC
-        # as well as self_prev_int_heading to track the integral term
+        ## TODO: implement a PID controller to track the reference heading
+        ## feel free to make use of the global variables:
+        ## self.kp, self.ki, and self. kd, which are
+        ## set either by the notebook or from noVNC
+        ## as well as self_prev_int_heading to track the integral term
         # self.prev_e_heading the previous error. But note that you
         # should be the one to update them also.
 
+        # helper funtion
+        def wrap_to_pi(a: float) -> float:
+            return (a + math.pi) % (2 * math.pi) - math.pi
+
+        # correct dt to prevent unexpected results
+        dt = float(delta_t) if (delta_t is not None and delta_t > 1e-9) else 0.0
+
+        e = wrap_to_pi(theta_ref - theta_curr)
+
+        if dt > 0:
+            e_diff = (e - self.prev_e_heading) / dt
+        else:
+            e_diff = 0
+
+        self.prev_int_heading += e * dt
+
+        self.prev_e_heading = e
+        
         v = v_ref
-        omega = np.random.uniform(-8.0, 8.0)
+        omega = self.kp * e + self.kd * e_diff + self.ki * self.prev_int_heading
+
         return v, omega
 
     def OffsetControl(self,
